@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guide — Ollama sur Lightning.ai</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242736;
+      --border: #2e3248;
+      --accent: #7c6af7;
+      --accent2: #4ade80;
+      --text: #e2e4f0;
+      --muted: #8b8fa8;
+      --code-bg: #0d1021;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    /* ── Layout ── */
+    .layout { display: flex; min-height: 100vh; }
+
+    nav {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    nav .logo { font-size: 1.1rem; font-weight: 700; color: var(--accent); margin-bottom: 2rem; }
+    nav ul { list-style: none; }
+    nav li { margin-bottom: .25rem; }
+    nav a {
+      display: block;
+      padding: .4rem .75rem;
+      border-radius: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .875rem;
+      transition: all .15s;
+    }
+    nav a:hover, nav a.active { background: var(--surface2); color: var(--text); }
+    nav .section-label {
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      padding: 1.25rem .75rem .4rem;
+    }
+
+    main {
+      flex: 1;
+      padding: 3rem 4rem;
+      max-width: 860px;
+    }
+
+    /* ── Typography ── */
+    h1 { font-size: 2rem; font-weight: 800; margin-bottom: .5rem; }
+    h1 span { color: var(--accent); }
+    h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 3rem 0 1rem;
+      padding-bottom: .5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h3 { font-size: 1.1rem; font-weight: 600; margin: 1.75rem 0 .6rem; color: var(--accent); }
+    p { margin-bottom: 1rem; color: var(--text); }
+    ul, ol { padding-left: 1.4rem; margin-bottom: 1rem; }
+    li { margin-bottom: .4rem; }
+    a { color: var(--accent); }
+    strong { color: #fff; }
+
+    /* ── Code ── */
+    code {
+      font-family: "JetBrains Mono", "Fira Code", "Courier New", monospace;
+      font-size: .82rem;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: .1em .4em;
+      color: #a5f3fc;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      overflow-x: auto;
+      margin: 1rem 0 1.5rem;
+      position: relative;
+    }
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: .83rem;
+      color: #e2e8f0;
+      line-height: 1.7;
+    }
+    .comment { color: #6b7280; }
+    .kw { color: #c084fc; }
+    .str { color: #86efac; }
+    .fn { color: #60a5fa; }
+
+    /* ── Callouts ── */
+    .callout {
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin: 1.25rem 0;
+      border-left: 4px solid;
+      display: flex;
+      gap: .75rem;
+      align-items: flex-start;
+    }
+    .callout-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: .1rem; }
+    .callout.info { background: #1e2a4a; border-color: var(--accent); }
+    .callout.warning { background: #2a1f0f; border-color: var(--warning); }
+    .callout.tip { background: #0f2a1a; border-color: var(--accent2); }
+
+    /* ── Tables ── */
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.5rem; font-size: .875rem; }
+    th { background: var(--surface2); color: var(--muted); font-weight: 600; text-align: left; padding: .6rem 1rem; border-bottom: 1px solid var(--border); }
+    td { padding: .6rem 1rem; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+
+    /* ── Step list ── */
+    .steps { counter-reset: step; list-style: none; padding: 0; }
+    .steps li {
+      counter-increment: step;
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      align-items: flex-start;
+    }
+    .steps li::before {
+      content: counter(step);
+      background: var(--accent);
+      color: #fff;
+      font-size: .8rem;
+      font-weight: 700;
+      width: 1.6rem;
+      height: 1.6rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: .15rem;
+    }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block;
+      font-size: .7rem;
+      font-weight: 700;
+      padding: .15em .5em;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .badge-green { background: #14532d; color: #86efac; }
+    .badge-purple { background: #3b0764; color: #c4b5fd; }
+    .badge-yellow { background: #451a03; color: #fcd34d; }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1a1d27 0%, #1e1b3a 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .hero p { color: var(--muted); margin-bottom: 0; }
+
+    /* ── Architecture diagram ── */
+    .arch {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      font-family: monospace;
+      font-size: .8rem;
+      line-height: 2;
+      color: var(--muted);
+      margin: 1rem 0 1.5rem;
+      white-space: pre;
+    }
+    .arch .hl { color: var(--accent); }
+    .arch .hl2 { color: var(--accent2); }
+
+    /* ── Section anchor spacing ── */
+    section { scroll-margin-top: 1.5rem; }
+
+    @media (max-width: 768px) {
+      nav { display: none; }
+      main { padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <nav>
+    <div class="logo">⚡ Lightning × Ollama</div>
+    <ul>
+      <li><div class="section-label">Introduction</div></li>
+      <li><a href="#intro">Vue d'ensemble</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+
+      <li><div class="section-label">Mise en place</div></li>
+      <li><a href="#prerequisites">Prérequis</a></li>
+      <li><a href="#credentials">Clés API Lightning</a></li>
+      <li><a href="#deploy">Déploiement</a></li>
+
+      <li><div class="section-label">Utilisation</div></li>
+      <li><a href="#webui">Open WebUI</a></li>
+      <li><a href="#api">API Ollama</a></li>
+      <li><a href="#models">Gestion des modèles</a></li>
+
+      <li><div class="section-label">Accès distant</div></li>
+      <li><a href="#ssh">Connexion SSH</a></li>
+      <li><a href="#ports">Ports & tunnels</a></li>
+
+      <li><div class="section-label">Référence</div></li>
+      <li><a href="#machines">Machines disponibles</a></li>
+      <li><a href="#sdk">SDK Python</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+  </nav>
+
+  <!-- ── Main content ── -->
+  <main>
+
+    <!-- Hero -->
+    <div class="hero">
+      <h1>Ollama sur <span>Lightning.ai</span></h1>
+      <p>Guide complet — déployez un serveur LLM privé avec GPU T4 et interface web en 5 minutes.</p>
+    </div>
+
+    <!-- ── 1. Introduction ── -->
+    <section id="intro">
+      <h2>1. Vue d'ensemble</h2>
+      <p>Ce projet automatise le déploiement d'un stack LLM complet sur <strong>Lightning.ai</strong> :</p>
+      <ul>
+        <li><strong>Ollama</strong> — moteur d'inférence local qui fait tourner des LLM (Gemma, Llama, Mistral…) sur GPU</li>
+        <li><strong>Open WebUI</strong> — interface web style ChatGPT pour discuter avec les modèles</li>
+        <li><strong>Lightning.ai Studio</strong> — machine cloud Ubuntu avec GPU NVIDIA T4 (16 Go VRAM)</li>
+      </ul>
+
+      <div class="callout tip">
+        <span class="callout-icon">✅</span>
+        <div>Le script de déploiement est <strong>idempotent</strong> : vous pouvez le relancer autant de fois que nécessaire. Si le Studio existe déjà, il met à jour le stack sans rien recréer.</div>
+      </div>
+
+      <h3>Ce que vous obtenez</h3>
+      <table>
+        <tr><th>Service</th><th>Port</th><th>Accès</th></tr>
+        <tr><td>Open WebUI</td><td>3000</td><td>Interface web (ChatGPT-like)</td></tr>
+        <tr><td>Ollama API</td><td>11434</td><td>API REST pour intégrations</td></tr>
+        <tr><td>SSH</td><td>22</td><td>Terminal complet sur la machine</td></tr>
+      </table>
+    </section>
+
+    <!-- ── 2. Architecture ── -->
+    <section id="architecture">
+      <h2>2. Architecture</h2>
+      <div class="arch"><span class="hl">Votre machine locale</span>
+       │
+       ├─ python setup_studio.py
+       │    └─ lightning-sdk ──────────────────────► <span class="hl">Lightning.ai API</span>
+       │                                                    │
+       │                                           <span class="hl2">Studio "ollama-gemma4"</span>
+       │                                           Ubuntu + GPU T4
+       │                                                    │
+       │                                           Docker Compose
+       │                                           ├─ <span class="hl">ollama:11434</span>     ← modèles LLM
+       │                                           ├─ <span class="hl">open-webui:3000</span>  ← UI web
+       │                                           └─ model-puller    ← pull gemma4:e4b
+       │
+       └─ Accès distant ──────────────────────────► SSH / port-forward / WebUI</div>
+
+      <p>Lightning.ai héberge le Studio dans le cloud. Votre script Python (exécuté localement) pilote la machine à distance via le SDK officiel.</p>
+    </section>
+
+    <!-- ── 3. Prérequis ── -->
+    <section id="prerequisites">
+      <h2>3. Prérequis</h2>
+      <ul class="steps">
+        <li>
+          <div><strong>Python 3.10+</strong> installé sur votre machine locale<br>
+          <code>python --version</code></div>
+        </li>
+        <li>
+          <div><strong>Installer le SDK Lightning</strong><br>
+          <pre><code>pip install lightning-sdk</code></pre></div>
+        </li>
+        <li>
+          <div><strong>Compte Lightning.ai</strong> — créer un compte gratuit sur <a href="https://lightning.ai" target="_blank">lightning.ai</a></div>
+        </li>
+        <li>
+          <div><strong>Clés API</strong> — voir section suivante</div>
+        </li>
+      </ul>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠️</span>
+        <div><strong>Windows</strong> : la CLI <code>lightning</code> n'est pas compatible Windows (dépendance <code>termios</code>). Utilisez directement le SDK Python avec les variables d'environnement.</div>
+      </div>
+    </section>
+
+    <!-- ── 4. Clés API ── -->
+    <section id="credentials">
+      <h2>4. Obtenir vos clés API Lightning</h2>
+      <ol class="steps">
+        <li><div>Connectez-vous sur <a href="https://lightning.ai" target="_blank">lightning.ai</a></div></li>
+        <li><div>Cliquez sur votre <strong>avatar</strong> en haut à droite → <strong>Settings</strong></div></li>
+        <li><div>Onglet <strong>Keys</strong> → <strong>Programmatic Login</strong></div></li>
+        <li>
+          <div>Copiez les deux valeurs :
+            <ul>
+              <li><code>LIGHTNING_USER_ID</code></li>
+              <li><code>LIGHTNING_API_KEY</code></li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <div>Exportez-les dans votre terminal :
+<pre><code><span class="comment"># Linux / macOS</span>
+export LIGHTNING_USER_ID="votre_user_id"
+export LIGHTNING_API_KEY="votre_api_key"
+
+<span class="comment"># Windows PowerShell</span>
+$env:LIGHTNING_USER_ID = "votre_user_id"
+$env:LIGHTNING_API_KEY = "votre_api_key"</code></pre>
+          </div>
+        </li>
+      </ol>
+
+      <div class="callout tip">
+        <span class="callout-icon">💡</span>
+        <div>Ajoutez ces variables dans un fichier <code>.env</code> à la racine du projet (jamais committé) ou dans votre profil shell (<code>~/.bashrc</code>, <code>~/.zshrc</code>) pour ne pas les répéter.</div>
+      </div>
+    </section>
+
+    <!-- ── 5. Déploiement ── -->
+    <section id="deploy">
+      <h2>5. Déploiement</h2>
+      <h3>Lancer le déploiement</h3>
+<pre><code><span class="comment"># Depuis la racine du projet</span>
+python setup_studio.py</code></pre>
+
+      <p>Le script exécute automatiquement ces étapes :</p>
+      <ol>
+        <li>Crée (ou retrouve) le Studio <code>ollama-gemma4</code></li>
+        <li>Démarre la machine sur GPU <strong>T4</strong> — ou bascule dessus si elle tourne sur un autre type</li>
+        <li>Copie le <code>docker-compose.yml</code> dans <code>~/ollama-stack/</code></li>
+        <li>Installe Docker + NVIDIA Container Toolkit (si absents)</li>
+        <li>Lance le stack et attend que <code>gemma4:e4b</code> soit téléchargé</li>
+      </ol>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <div><strong>Premier démarrage</strong> : comptez 5–10 minutes (installation Docker, téléchargement du modèle ~5 Go). Les relances suivantes sont quasi-instantanées grâce à l'idempotence.</div>
+      </div>
+
+      <h3>Vérifier le statut depuis Python</h3>
+<pre><code><span class="kw">from</span> lightning_sdk <span class="kw">import</span> Studio
+
+s = <span class="fn">Studio</span>("ollama-gemma4")
+<span class="fn">print</span>(s.status)         <span class="comment"># "running" | "stopped" | …</span>
+<span class="fn">print</span>(s.machine)        <span class="comment"># Machine.T4</span>
+<span class="fn">print</span>(s.<span class="fn">run</span>("docker compose ps"))     <span class="comment"># état des containers</span></code></pre>
+    </section>
+
+    <!-- ── 6. Open WebUI ── -->
+    <section id="webui">
+      <h2>6. Open WebUI — Interface de chat</h2>
+      <p>Open WebUI est une interface web style ChatGPT qui se connecte automatiquement à Ollama.</p>
+
+      <h3>Accéder à l'interface</h3>
+      <ol class="steps">
+        <li><div>Connectez-vous sur <a href="https://lightning.ai" target="_blank">lightning.ai</a></div></li>
+        <li><div>Ouvrez votre Studio <strong>ollama-gemma4</strong></div></li>
+        <li><div>Dans la barre d'outils du Studio, cliquez sur <strong>Ports</strong> et ouvrez le port <strong>3000</strong></div></li>
+        <li><div>L'interface Open WebUI s'ouvre dans votre navigateur</div></li>
+      </ol>
+
+      <div class="callout tip">
+        <span class="callout-icon">💡</span>
+        <div>À la première connexion, créez un compte administrateur local (stocké dans le volume Docker, non exposé à Internet).</div>
+      </div>
+
+      <h3>Choisir un modèle dans l'UI</h3>
+      <p>Cliquez sur le menu déroulant en haut de la page de chat → sélectionnez <code>gemma4:e4b</code> (ou tout autre modèle téléchargé).</p>
+    </section>
+
+    <!-- ── 7. API Ollama ── -->
+    <section id="api">
+      <h2>7. API Ollama — Utilisation programmatique</h2>
+      <p>Ollama expose une API REST sur le port <code>11434</code>. Vous pouvez l'appeler depuis votre code ou via <code>curl</code>.</p>
+
+      <h3>Chat (streaming)</h3>
+<pre><code>curl http://&lt;STUDIO_IP&gt;:11434/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemma4:e4b",
+    "messages": [{"role": "user", "content": "Bonjour !"}],
+    "stream": false
+  }'</code></pre>
+
+      <h3>Génération simple</h3>
+<pre><code>curl http://&lt;STUDIO_IP&gt;:11434/api/generate \
+  -d '{
+    "model": "gemma4:e4b",
+    "prompt": "Qu'\''est-ce que l'\''IA ?",
+    "stream": false
+  }'</code></pre>
+
+      <h3>Depuis Python (avec la lib officielle)</h3>
+<pre><code>pip install ollama</code></pre>
+<pre><code><span class="kw">import</span> ollama
+
+client = ollama.<span class="fn">Client</span>(host=<span class="str">"http://&lt;STUDIO_IP&gt;:11434"</span>)
+response = client.<span class="fn">chat</span>(
+    model=<span class="str">"gemma4:e4b"</span>,
+    messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"Bonjour !"</span>}]
+)
+<span class="fn">print</span>(response[<span class="str">'message'</span>][<span class="str">'content'</span>])</code></pre>
+
+      <h3>Compatible OpenAI SDK</h3>
+      <p>Ollama expose aussi un endpoint compatible OpenAI — utile pour les intégrations existantes :</p>
+<pre><code><span class="kw">from</span> openai <span class="kw">import</span> OpenAI
+
+client = <span class="fn">OpenAI</span>(
+    base_url=<span class="str">"http://&lt;STUDIO_IP&gt;:11434/v1"</span>,
+    api_key=<span class="str">"ollama"</span>  <span class="comment"># valeur quelconque</span>
+)
+response = client.chat.completions.<span class="fn">create</span>(
+    model=<span class="str">"gemma4:e4b"</span>,
+    messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"Bonjour !"</span>}]
+)
+<span class="fn">print</span>(response.choices[0].message.content)</code></pre>
+    </section>
+
+    <!-- ── 8. Modèles ── -->
+    <section id="models">
+      <h2>8. Gestion des modèles</h2>
+
+      <h3>Lister les modèles installés</h3>
+<pre><code><span class="comment"># Via API</span>
+curl http://&lt;STUDIO_IP&gt;:11434/api/tags
+
+<span class="comment"># Via SDK Lightning</span>
+s.run("docker exec ollama ollama list")</code></pre>
+
+      <h3>Télécharger un nouveau modèle</h3>
+<pre><code><span class="comment"># Dans le Studio (via SSH ou SDK)</span>
+docker exec ollama ollama pull llama3.2:3b
+docker exec ollama ollama pull mistral:7b</code></pre>
+
+      <table>
+        <tr><th>Modèle</th><th>Taille</th><th>VRAM requise</th><th>Compatibilité T4</th></tr>
+        <tr><td><code>gemma4:e4b</code> <span class="badge badge-green">installé</span></td><td>~3 Go</td><td>4 Go</td><td>✅</td></tr>
+        <tr><td><code>llama3.2:3b</code></td><td>~2 Go</td><td>4 Go</td><td>✅</td></tr>
+        <tr><td><code>mistral:7b</code></td><td>~4 Go</td><td>8 Go</td><td>✅</td></tr>
+        <tr><td><code>llama3.1:8b</code></td><td>~5 Go</td><td>10 Go</td><td>✅</td></tr>
+        <tr><td><code>gemma4:27b</code></td><td>~16 Go</td><td>18 Go</td><td>⚠️ limite T4</td></tr>
+      </table>
+    </section>
+
+    <!-- ── 9. SSH ── -->
+    <section id="ssh">
+      <h2>9. Connexion SSH à la machine</h2>
+      <p>Lightning.ai fournit un accès SSH direct à votre Studio.</p>
+
+      <h3>Obtenir les informations SSH</h3>
+      <ol class="steps">
+        <li><div>Ouvrez votre Studio sur <a href="https://lightning.ai" target="_blank">lightning.ai</a></div></li>
+        <li><div>Cliquez sur <strong>⋮ (menu trois points)</strong> → <strong>Connect via SSH</strong></div></li>
+        <li><div>Copiez la commande SSH affichée, du type :<br><code>ssh user@&lt;ip&gt; -p &lt;port&gt; -i ~/.ssh/id_rsa</code></div></li>
+      </ol>
+
+      <h3>Via le SDK Python</h3>
+<pre><code><span class="comment"># Obtenir l'adresse SSH programmatiquement</span>
+<span class="kw">from</span> lightning_sdk <span class="kw">import</span> Studio
+
+s = <span class="fn">Studio</span>("ollama-gemma4")
+ssh_info = s.ssh_info  <span class="comment"># dict avec host, port, user</span>
+<span class="fn">print</span>(ssh_info)</code></pre>
+
+      <h3>Configurer ~/.ssh/config pour un accès rapide</h3>
+<pre><code><span class="comment"># Ajouter dans ~/.ssh/config</span>
+Host lightning-ollama
+    HostName &lt;STUDIO_IP&gt;
+    Port &lt;PORT&gt;
+    User &lt;USER&gt;
+    IdentityFile ~/.ssh/id_rsa
+    StrictHostKeyChecking no</code></pre>
+
+      <p>Ensuite, connectez-vous simplement avec :</p>
+<pre><code>ssh lightning-ollama</code></pre>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠️</span>
+        <div>L'adresse IP change à chaque redémarrage du Studio. Mettez à jour <code>~/.ssh/config</code> si vous redémarrez la machine.</div>
+      </div>
+    </section>
+
+    <!-- ── 10. Ports & tunnels ── -->
+    <section id="ports">
+      <h2>10. Ports et tunnels</h2>
+      <p>Pour accéder aux services depuis l'extérieur, deux approches :</p>
+
+      <h3>Option A — Via l'interface Lightning (recommandé)</h3>
+      <p>Dans l'interface web du Studio : <strong>Ports</strong> → cliquez sur le port → Lightning génère une URL publique temporaire.</p>
+
+      <h3>Option B — Tunnel SSH (port-forwarding)</h3>
+<pre><code><span class="comment"># Redirige le port 3000 (WebUI) vers votre localhost:3000</span>
+ssh -L 3000:localhost:3000 lightning-ollama -N
+
+<span class="comment"># Redirige aussi l'API Ollama (port 11434)</span>
+ssh -L 3000:localhost:3000 -L 11434:localhost:11434 lightning-ollama -N</code></pre>
+
+      <p>Puis accédez à <code>http://localhost:3000</code> dans votre navigateur local.</p>
+
+      <h3>Option C — Depuis Python via le SDK</h3>
+<pre><code>s.<span class="fn">run</span>("curl http://localhost:11434/api/tags")  <span class="comment"># exécuté dans le Studio</span></code></pre>
+    </section>
+
+    <!-- ── 11. Machines ── -->
+    <section id="machines">
+      <h2>11. Machines disponibles</h2>
+      <table>
+        <tr><th>Code SDK</th><th>GPU</th><th>VRAM</th><th>Usage recommandé</th><th>Plan</th></tr>
+        <tr><td><code>Machine.T4</code></td><td>NVIDIA T4</td><td>16 Go</td><td>gemma4:e4b, llama3:8b</td><td><span class="badge badge-green">Free</span></td></tr>
+        <tr><td><code>Machine.L4</code></td><td>NVIDIA L4</td><td>24 Go</td><td>gemma4:26b</td><td><span class="badge badge-yellow">Payant</span></td></tr>
+        <tr><td><code>Machine.A10G</code></td><td>NVIDIA A10G</td><td>24 Go</td><td>gemma4:26b</td><td><span class="badge badge-yellow">Payant</span></td></tr>
+        <tr><td><code>Machine.A100</code></td><td>NVIDIA A100</td><td>40/80 Go</td><td>modèles 30B+</td><td><span class="badge badge-purple">Pro</span></td></tr>
+      </table>
+
+      <h3>Changer de machine</h3>
+<pre><code><span class="kw">from</span> lightning_sdk <span class="kw">import</span> Studio, Machine
+
+s = <span class="fn">Studio</span>("ollama-gemma4")
+s.<span class="fn">switch_machine</span>(Machine.L4)  <span class="comment"># bascule sur L4 à chaud</span></code></pre>
+    </section>
+
+    <!-- ── 12. SDK ── -->
+    <section id="sdk">
+      <h2>12. Référence SDK Python</h2>
+<pre><code><span class="kw">from</span> lightning_sdk <span class="kw">import</span> Studio, Machine
+
+<span class="comment"># Connexion / création</span>
+s = <span class="fn">Studio</span>("ollama-gemma4", create_ok=True)
+
+<span class="comment"># Démarrage</span>
+s.<span class="fn">start</span>()                  <span class="comment"># CPU par défaut</span>
+s.<span class="fn">start</span>(Machine.T4)        <span class="comment"># démarrer directement sur GPU</span>
+
+<span class="comment"># Statut</span>
+<span class="fn">print</span>(s.status)            <span class="comment"># "running" | "stopped" | "starting"</span>
+<span class="fn">print</span>(s.machine)           <span class="comment"># Machine.T4</span>
+
+<span class="comment"># Exécuter une commande</span>
+output = s.<span class="fn">run</span>("nvidia-smi")
+<span class="fn">print</span>(output)
+
+<span class="comment"># Arrêter (stoppe la facturation GPU)</span>
+s.<span class="fn">stop</span>()
+
+<span class="comment"># Changer de machine</span>
+s.<span class="fn">switch_machine</span>(Machine.L4)
+
+<span class="comment"># Dupliquer / supprimer</span>
+clone = s.<span class="fn">duplicate</span>()
+s.<span class="fn">delete</span>()</code></pre>
+    </section>
+
+    <!-- ── 13. FAQ ── -->
+    <section id="faq">
+      <h2>13. FAQ</h2>
+
+      <h3>Le modèle met longtemps à répondre</h3>
+      <p>Normal lors du premier appel après un redémarrage : Ollama doit charger le modèle en VRAM (~30 s pour gemma4:e4b). Les appels suivants sont rapides grâce à <code>OLLAMA_KEEP_ALIVE=24h</code>.</p>
+
+      <h3>Le Studio s'arrête tout seul</h3>
+      <p>Lightning.ai met les Studios en veille après une période d'inactivité (plan gratuit). Relancez simplement <code>python setup_studio.py</code> — le script est idempotent et redémarre tout en moins d'une minute.</p>
+
+      <h3>Erreur "CUDA out of memory"</h3>
+      <p>Le modèle sélectionné dépasse les 16 Go VRAM du T4. Utilisez un modèle plus petit (<code>gemma4:e4b</code>, <code>llama3.2:3b</code>) ou basculez sur une machine L4/A10G.</p>
+
+      <h3>Comment arrêter le Studio pour ne pas consommer de crédits ?</h3>
+<pre><code><span class="kw">from</span> lightning_sdk <span class="kw">import</span> Studio
+s = <span class="fn">Studio</span>("ollama-gemma4")
+s.<span class="fn">stop</span>()  <span class="comment"># les données Docker volumes sont conservées</span></code></pre>
+
+      <h3>LIGHTNING_USER_ID introuvable</h3>
+      <p>Sur Windows, ouvrez une nouvelle session PowerShell après avoir défini les variables système. Vérifiez avec <code>$env:LIGHTNING_USER_ID</code>.</p>
+    </section>
+
+    <hr style="border-color: var(--border); margin: 3rem 0 1.5rem;" />
+    <p style="color: var(--muted); font-size: .8rem;">
+      Généré par <strong>infra-devops-org/lightning-provisioning</strong> ·
+      Modèle par défaut : <code>gemma4:e4b</code> · GPU : T4 (16 Go VRAM)
+    </p>
+
+  </main>
+</div>
+</body>
+</html>
